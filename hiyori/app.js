@@ -358,20 +358,28 @@ function renderDrawer(t) {
   $('#drawer').innerHTML = `<div class="chips">${chips}<button type="button" class="chip-c ghost" data-act="quick">${ICON.plus}<span><b>${free.length ? '足す' : '行きたい所を足す'}</b></span></button></div>`;
 }
 
+// 搭乗券のように、その日の出発・帰着・判定を1行にまとめる
+function summaryHTML(ctx) {
+  const { day, input, res } = ctx;
+  const n = input.stops.length;
+  const end = (tm, lab) => `<span class="sx"><b>${C.hm(tm)}</b><small>${lab}</small></span>`;
+  if (!n) return end(res.leave, '出発') + `<span class="route"><small>予定なし</small><i></i></span>` + end(day.end, 'まで') + '<span class="sv"></span>';
+  const p = problems(res);
+  const sv = p.late ? `<button type="button" class="sv late" data-act="first-problem" aria-label="${p.late}件 間に合わない。直し方を見る">${p.late}件 間に合わない</button>`
+    : p.tight ? `<span class="sv tight">ぎりぎり ${p.tight}件</span>`
+      : `<span class="sv ok">無理なし</span>`;
+  return end(res.leave, '出発') + `<span class="route"><small>${n}か所 · 移動 ${C.dur(C.travelTotal(res))}</small><i></i></span>` + end(res.ret.arrive, '帰着') + sv;
+}
+
 function renderVerdict(t) {
   const v = $('#verdict');
   if (S.tab !== 'plan') {
     v.innerHTML = S.tab === 'cands' ? `<span class="muted">${t.places.length}件</span>` : `<span class="muted">${t.resv.length}件</span>`;
     return;
   }
+  v.innerHTML = '';
   const d = t.days[S.day];
-  if (!d) { v.innerHTML = ''; return; }
-  const { res, input } = calcDay(t, d);
-  const p = problems(res);
-  if (!input.stops.length) v.innerHTML = '';
-  else if (p.late) v.innerHTML = `<button type="button" class="verdict late" data-act="first-problem">${p.late}件 間に合わない</button>`;
-  else if (p.tight) v.innerHTML = `<span class="verdict tight">ぎりぎり ${p.tight}件</span>`;
-  else v.innerHTML = `<span class="verdict ok">無理なし</span>`;
+  $('#summary').innerHTML = d ? summaryHTML(dayCtx(t, d)) : '';
 }
 
 function renderPlan(t) {
@@ -460,8 +468,7 @@ function moveDrag() {
   const tail = $('.tail', d.flow);
   if (tail) tail.innerHTML = tailInner(ctx);
   d.order = order;
-  const p = problems(ctx.res), v = $('#verdict');
-  v.innerHTML = p.late ? `<span class="verdict late">${p.late}件 間に合わない</span>` : p.tight ? `<span class="verdict tight">ぎりぎり ${p.tight}件</span>` : '<span class="verdict ok">無理なし</span>';
+  $('#summary').innerHTML = summaryHTML(ctx);
 }
 
 function autoScroll() {
@@ -773,8 +780,8 @@ function renderNew() {
     <label class="fld"><span>行き先</span><input id="n-dest" name="dest" maxlength="60" autocomplete="off" enterkeyhint="next" placeholder="例:金沢"></label>
     <div class="fld2"><label class="fld"><span>行く日</span><input id="n-start" type="date" value="${today}"></label>
     <label class="fld"><span>帰る日</span><input id="n-end" type="date" value="${T.addDays(today, 2)}"></label></div>
-    <label class="fld"><span>旅の名前(なくても可)</span><input id="n-name" maxlength="60" autocomplete="off" placeholder="行き先と同じになります"></label>
-    <label class="fld"><span>泊まる所(なくても可)</span><input id="n-stay" maxlength="60" autocomplete="off"></label>
+    <label class="fld"><span>旅の名前</span><input id="n-name" maxlength="60" autocomplete="off" placeholder="なくても可(行き先と同じ)"></label>
+    <label class="fld"><span>泊まる所</span><input id="n-stay" maxlength="60" autocomplete="off" placeholder="なくても可"></label>
     <label class="fld"><span>現地の時間帯</span><select id="n-tz">${tzOptions(T.deviceTz())}</select></label>
     <p class="form-err" id="n-err" role="alert"></p>
     <button type="submit" class="btn primary wide">作る</button>
@@ -922,28 +929,28 @@ function itemSheet(t, s) {
   h += `<p class="sh-status" data-live="status">${statusLine(row, stop)}</p>`;
   h += `<div data-live="fix">${bad && !done ? fixList(s.fixes) : ''}</div>`;
   if (!pl.flight && !done) {
-    h += `<section class="sec"><h3>滞在</h3><div class="stepper"><button type="button" class="btn" data-act="stay" data-v="-15" aria-label="15分減らす">−15</button>`
+    h += `<section class="sec grp"><div class="line"><span class="ll">滞在</span><div class="stepper"><button type="button" class="btn" data-act="stay" data-v="-15" aria-label="15分減らす">−15</button>`
       + `<label class="num"><input id="f-stay" inputmode="numeric" pattern="[0-9]*" data-f="stay" value="${p.stay}" aria-label="滞在(分)"><span>分</span></label>`
-      + `<button type="button" class="btn" data-act="stay" data-v="15" aria-label="15分増やす">+15</button></div></section>`;
-    h += `<section class="sec"><h3>時刻を固定</h3><div class="row2"><button type="button" class="switch" role="switch" aria-checked="${p.fixed != null}" data-act="fixed"><i></i>${p.fixed != null ? '固定する' : '固定しない'}</button>`
-      + `${p.fixed != null ? timeIn('f-fixed', p.fixed, 'fixed') : '<span class="muted">予約のある予定に</span>'}</div></section>`;
+      + `<button type="button" class="btn" data-act="stay" data-v="15" aria-label="15分増やす">+15</button></div></div>`
+      + `<div class="line"><span class="ll">時刻を固定</span><div class="lr"><button type="button" class="switch" role="switch" aria-checked="${p.fixed != null}" data-act="fixed" aria-label="時刻を固定"><i></i></button>`
+      + `${p.fixed != null ? timeIn('f-fixed', p.fixed, 'fixed') : '<span class="muted">予約のある予定に</span>'}</div></div></section>`;
   }
   if (!done) {
-    h += `<section class="sec"><h3>ここまでの移動 <span class="muted">${leg.estimate ? `目安 ${C.dur(leg.min)}` : ''}</span></h3>`
-      + seg('mode', [['walk', '徒歩'], ['transit', '電車・バス'], ['car', '車']], spec.mode || leg.mode || '', '移動手段')
-      + `<div class="row2"><label class="num"><input id="f-leg" inputmode="numeric" pattern="[0-9]*" data-f="legmin" value="${spec.min ?? ''}" placeholder="${leg.estimate ? leg.min : ''}" aria-label="移動時間(分)"><span>分</span></label>`
-      + `<span class="muted">${spec.min != null ? '入れた時間で計算' : '空欄なら目安で計算'}</span></div>`
-      + `<p class="links">経路を確かめる: <a href="${esc(mapsUrl(prevLoc, toLoc, spec.mode || leg.mode))}" target="_blank" rel="noopener">Appleマップ</a> <a href="${esc(gmapsUrl(prevLoc, toLoc, spec.mode || leg.mode))}" target="_blank" rel="noopener">Googleマップ</a></p></section>`;
+    h += `<section class="sec grp"><h3>ここまでの移動${leg.estimate ? `<span>目安 ${C.dur(leg.min)}</span>` : ''}</h3>`
+      + `<div class="line"><span class="ll">手段</span>${seg('mode', [['walk', '徒歩'], ['transit', '電車・バス'], ['car', '車']], spec.mode || leg.mode || '', '移動手段')}</div>`
+      + `<div class="line"><span class="ll">時間</span><div class="lr"><label class="num"><input id="f-leg" inputmode="numeric" pattern="[0-9]*" data-f="legmin" value="${spec.min ?? ''}" placeholder="${leg.estimate ? leg.min : ''}" aria-label="移動時間(分)"><span>分</span></label>`
+      + `<span class="muted">${spec.min != null ? '入れた時間で計算' : '空欄なら目安'}</span></div></div>`
+      + `<div class="line"><span class="ll">経路</span><p class="links"><a href="${esc(mapsUrl(prevLoc, toLoc, spec.mode || leg.mode))}" target="_blank" rel="noopener">Appleマップ</a><a href="${esc(gmapsUrl(prevLoc, toLoc, spec.mode || leg.mode))}" target="_blank" rel="noopener">Googleマップ</a></p></div></section>`;
   }
   if (i === n - 1) {
     const rk = C.legKey(pl.flight ? `${pl.id}:out` : pl.id, `r:${day.id}`), rs = t.legs[rk] || {}, rl = ctx.res.legs[n];
     s.retKey = rk;
-    h += `<section class="sec"><h3>${esc(locName(retOf(t, day), '泊まる所'))}までの移動 <span class="muted">${rl.estimate ? `目安 ${C.dur(rl.min)}` : ''}</span></h3>`
-      + seg('rmode', [['walk', '徒歩'], ['transit', '電車・バス'], ['car', '車']], rs.mode || rl.mode || '', '移動手段')
-      + `<div class="row2"><label class="num"><input inputmode="numeric" pattern="[0-9]*" data-f="retmin" value="${rs.min ?? ''}" placeholder="${rl.estimate ? rl.min : ''}" aria-label="移動時間(分)"><span>分</span></label></div></section>`;
+    h += `<section class="sec grp"><h3>${esc(locName(retOf(t, day), '泊まる所'))}までの移動${rl.estimate ? `<span>目安 ${C.dur(rl.min)}</span>` : ''}</h3>`
+      + `<div class="line"><span class="ll">手段</span>${seg('rmode', [['walk', '徒歩'], ['transit', '電車・バス'], ['car', '車']], rs.mode || rl.mode || '', '移動手段')}</div>`
+      + `<div class="line"><span class="ll">時間</span><div class="lr"><label class="num"><input inputmode="numeric" pattern="[0-9]*" data-f="retmin" value="${rs.min ?? ''}" placeholder="${rl.estimate ? rl.min : ''}" aria-label="移動時間(分)"><span>分</span></label></div></div></section>`;
   }
   if (!done) {
-    h += `<section class="sec"><h3>並び</h3><div class="grid4">`
+    h += `<section class="sec grp"><h3>並び</h3><div class="grid4">`
       + `<button type="button" class="btn" data-act="up" ${i <= min ? 'disabled' : ''}>前へ</button>`
       + `<button type="button" class="btn" data-act="down" ${i >= n - 1 ? 'disabled' : ''}>後ろへ</button>`
       + `<button type="button" class="btn" data-act="other-day" aria-expanded="${!!s.moveOpen}">別の日へ</button>`
@@ -977,7 +984,7 @@ function infoSection(t, pl, resv) {
   if (pl.memo) rows.push(`<div class="info"><span>メモ</span><p>${esc(pl.memo)}</p></div>`);
   if (pl.url) rows.push(`<div class="info"><span>URL</span><p><a href="${esc(pl.url)}" target="_blank" rel="noopener">${esc(pl.url)}</a></p></div>`);
   if (!pl.flight && pl.hours !== undefined) rows.push(`<div class="info"><span>営業時間</span><p>${esc(hoursText(pl))}</p></div>`);
-  return rows.length ? `<section class="sec"><h3>情報</h3>${rows.join('')}</section>` : '';
+  return rows.length ? `<section class="sec grp"><h3>情報</h3>${rows.join('')}</section>` : '';
 }
 
 function retSheet(t, s) {
@@ -1001,7 +1008,7 @@ function hoursFields(pl, s) {
   if (mode === 'time') {
     const hh = h && h !== '24h' ? h : {};
     x += `<div class="row3">${timeIn('f-open', hh.open, 'open')}<span>〜</span>${timeIn('f-close', hh.close, 'close')}</div>`
-      + field(pl.kind === 'food' ? '注文終了(なくても可)' : '最終入場(なくても可)', timeIn('f-last', hh.last, 'last'));
+      + field(pl.kind === 'food' ? '注文終了' : '最終入場', timeIn('f-last', hh.last, 'last'));
   }
   x += `<p class="lbl">定休日</p><div class="week">${T.WEEK.map((w, i) => `<button type="button" data-act="closed" data-v="${i}" aria-pressed="${(pl.closed || []).includes(i)}">${w}</button>`).join('')}</div>`;
   return x;
@@ -1027,14 +1034,14 @@ function placeSheet(t, s) {
       + field('到着地の時間帯', `<select data-f="fl.arrTz">${tzOptions(f.arrTz || t.tz)}</select>`)
       + `<p class="lbl">到着日</p>` + seg('arrday', [['-1', '前日'], ['0', '同じ日'], ['1', '翌日']], f.arrDay || 0, '到着日')
       + `<p class="sh-status" data-live="flight">${durMin != null ? `所要 ${C.dur(durMin)}(アプリが計算)` : '出発と到着の時刻を入れると、所要時間を計算します'}</p>`
-      + `<div class="fld2">${field('空港に着いておく(分前)', `<input inputmode="numeric" data-f="fl.buffer" value="${f.buffer ?? 90}">`)}${field('到着後、空港を出るまで(分)', `<input inputmode="numeric" data-f="fl.after" value="${f.after ?? 45}">`)}</div>`;
+      + `<div class="fld2">${field('搭乗手続き(分前)', `<input inputmode="numeric" data-f="fl.buffer" value="${f.buffer ?? 90}">`)}${field('到着後に出るまで(分)', `<input inputmode="numeric" data-f="fl.after" value="${f.after ?? 45}">`)}</div>`;
   } else {
     h += `<p class="lbl">滞在</p><div class="row2"><label class="num"><input inputmode="numeric" pattern="[0-9]*" data-f="pstay" value="${pl.stay}" aria-label="滞在(分)"><span>分</span></label>`
       + `<button type="button" class="switch" role="switch" aria-checked="${!!pl.must}" data-act="must"><i></i>絶対行く</button></div>`;
     h += `<p class="lbl">営業時間</p>` + hoursFields(pl, s);
   }
   h += field('住所', `<input data-f="address" value="${esc(pl.address)}" autocomplete="off">`);
-  if (!pl.flight) h += field('現地の言葉の住所(運転手に見せる用)', `<input data-f="addressLocal" value="${esc(pl.addressLocal)}" autocomplete="off">`);
+  if (!pl.flight) h += field('現地語の住所', `<input data-f="addressLocal" value="${esc(pl.addressLocal)}" autocomplete="off" placeholder="運転手に見せる用">`);
   h += `<p class="lbl">地図の位置</p><div class="row2"><input class="grow" data-f="pos" value="${pl.pos ? `${pl.pos.lat}, ${pl.pos.lng}` : ''}" placeholder="36.5613, 136.6562 または地図のURL" autocomplete="off" aria-label="地図の位置">`
     + `<button type="button" class="btn" data-act="here">現在地</button></div>`
     + `<p class="muted" data-live="pos">${pl.pos ? '位置から移動時間を見積もります(目安)' : '位置がないと、移動は仮に20分(目安)で計算します'}</p>`;
@@ -1138,7 +1145,7 @@ function resvSheet(t, s) {
   }
   h += seg('rkind', [['resv', '予約'], ['doc', '書類'], ['contact', '連絡先']], r.kind, '種類')
     + field('名前', `<input id="r-title" data-f="title" value="${esc(r.title)}" maxlength="60" autocomplete="off">`)
-    + (r.kind !== 'contact' ? field(r.kind === 'doc' ? '番号(予約番号・便名など)' : '予約番号', `<input data-f="number" value="${esc(r.number)}" autocomplete="off" autocapitalize="characters">`) : '')
+    + (r.kind !== 'contact' ? field(r.kind === 'doc' ? '番号' : '予約番号', `<input data-f="number" value="${esc(r.number)}" autocomplete="off" autocapitalize="characters"${r.kind === 'doc' ? ' placeholder="予約番号・便名など"' : ''}>`) : '')
     + (r.kind !== 'contact' ? field('日時', `<input type="datetime-local" data-f="at" value="${esc(r.at)}">`) + field('取消期限', `<input type="datetime-local" data-f="cancelBy" value="${esc(r.cancelBy)}">`) : '')
     + field('連絡先の電話', `<input type="tel" data-f="phone" value="${esc(r.phone)}" autocomplete="off">`)
     + (r.kind !== 'contact' ? `<div class="fld2">${field('金額', `<input inputmode="decimal" data-f="amount" value="${esc(r.amount)}">`)}${field('通貨', `<select data-f="currency">${CURRENCIES.map((c) => `<option${c === (r.currency || t.currency) ? ' selected' : ''}>${c}</option>`).join('')}</select>`)}</div>` : '')

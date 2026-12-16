@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ひより</title>
-<meta name="claude:search" content="ひよりは、旅行の1日に無理がないかをひと目で確かめる旅計画アプリです。行きたい所を候補にため、順番を決めるだけで到着と出発の時刻を計算し、間に合わない所を赤く示して直し方を出します。左端の光の帯が、日の出から日の入りまでの明るさを表します。旅のしおり、旅程表、行程計画に近い道具です。">
+<meta name="claude:search" content="ひよりは、旅行の1日に無理がないかをひと目で確かめる旅計画アプリです。行きたい所を候補にため、順番を決めるだけで到着と出発の時刻を計算し、間に合わない所を赤く示して直し方を出します。上部の紺の帯に、その日の出発と帰着の時刻と判定を搭乗券のようにまとめます。左端の光の帯が、日の出から日の入りまでの明るさを表します。旅のしおり、旅程表、行程計画に近い道具です。">
 <meta name="description" content="順番を決めるだけで、1日に無理がないかが分かる旅計画アプリ">
-<meta name="theme-color" content="#F5F8F9">
+<meta name="theme-color" content="#0F2236">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ひより">
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.webmanifest">
@@ -28,6 +28,7 @@
   <main class="main">
     <section id="v-plan" class="view plan" hidden>
       <nav id="daybar" class="daybar" aria-label="日の切り替え"></nav>
+      <div id="summary" class="summary" aria-live="polite"></div>
       <div id="days" class="k-pager days"><div class="k-track"></div></div>
       <div id="drawer" class="drawer" aria-label="候補から入れる"></div>
     </section>

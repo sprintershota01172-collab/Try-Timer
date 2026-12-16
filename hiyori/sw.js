@@ -1,5 +1,5 @@
 // ひより: 電波がなくても開けるように、画面のファイルを端末にしまう
-const CACHE = 'hiyori-v2';
+const CACHE = 'hiyori-v3';
 const FILES = ['./', './index.html', './style.css', './kit.css', './kit.js', './app.js', './calc.js', './plan.js', './sun.js', './store.js', './sample.js', './manifest.webmanifest', './icon.svg', './icon-180.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
