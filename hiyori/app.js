@@ -210,10 +210,10 @@ function blockInner(ctx, i) {
   const prevDep = i ? res.rows[i - 1].depart : res.leave;
   const sun = ctx.sunAt(i);
   const wait = row.wait > 0 ? `<span class="tw">${WAIT_FOR[row.waitFor] || ''}${C.dur(row.wait)}待つ</span>` : '';
-  return `<div class="trow"><i class="band" style="${band(prevDep, row.arrive, ctx.sunAt(i, true))}"></i><span class="tl">${legText(leg)}</span>${wait}</div>`
-    + `<button type="button" class="row is-${row.status}" data-act="item" data-pid="${p.id}"${s.departed != null ? ' data-done="1"' : ''} aria-label="${esc(s.name)} ${C.hm(row.arrive)}着 ${statusText(row)}">`
+  return `<div class="trow${leg.estimate ? ' est' : ''}"><i class="band" style="${band(prevDep, row.arrive, ctx.sunAt(i, true))}"></i><i class="sp"></i><span class="tl">${legText(leg)}</span>${wait}</div>`
+    + `<button type="button" class="row is-${row.status}${s.fixed != null || pl.flight ? ' fx' : ''}" data-act="item" data-pid="${p.id}"${s.departed != null ? ' data-done="1"' : ''} aria-label="${esc(s.name)} ${C.hm(row.arrive)}着 ${statusText(row)}">`
     + `<i class="band" style="${band(row.arrive, row.depart, sun)}"></i>`
-    + `<span class="tm"><b>${C.hm(row.arrive)}</b><small>${C.hm(row.depart)}</small></span>`
+    + `<span class="tm"><b>${C.hm(row.arrive)}</b><small>${C.hm(row.depart)}</small></span><i class="sp"></i>`
     + `<span class="nm"><b>${s.must ? ICON.flag : ''}${pl.flight ? ICON.plane : ''}<span>${esc(s.name)}</span></b><small>${rowSub(t, s, row, pl)}</small></span>`
     + `<span class="st">${statusText(row)}</span></button>`;
 }
@@ -235,7 +235,7 @@ function retRowInner(ctx) {
   const prevDep = n ? res.rows[n - 1].depart : res.leave;
   const lab = r.margin < 0 ? `${C.dur(-r.margin)}足りない` : r.margin === 0 ? 'ちょうど' : r.margin < C.OK_MARGIN ? `あと${r.margin}分` : '';
   return `<i class="band" style="${band(prevDep, r.arrive, ctx.sunAt(n))}"></i>`
-    + `<span class="tm"><b>${C.hm(r.arrive)}</b></span><span class="nm"><span class="tl">${esc(locName(retOf(t, day), '泊まる所'))}に戻る · ${legText(leg)}</span></span>`
+    + `<span class="tm"><b>${C.hm(r.arrive)}</b></span><i class="sp"></i><span class="nm"><span class="tl">${esc(locName(retOf(t, day), '泊まる所'))}に戻る · ${legText(leg)}</span></span>`
     + `<span class="st">${lab}</span>`;
 }
 
@@ -243,7 +243,8 @@ function retRowInner(ctx) {
 function tailInner(ctx) {
   const { day, input, res } = ctx;
   const n = input.stops.length, from = n ? res.ret.arrive : res.leave, to = day.end;
-  const text = !n ? `${C.hm(day.start)}から${C.hm(day.end)}まで、${C.dur(day.end - day.start)}空いています`
+  const free = ctx.t.places.some((p) => !planOfPlace(ctx.t, p.id));
+  const text = !n ? `${C.hm(day.start)}から${C.hm(day.end)}まで、${C.dur(day.end - day.start)}空いています<small>${free ? '下の候補を押すと、この日に入ります' : '下の「行きたい所を足す」から入れられます'}</small>`
     : to - from > 0 ? `${C.hm(to)}まで、あと${C.dur(to - from)}` : '';
   return `<i class="band" style="${to > from ? band(from, to, ctx.sunAt(n)) : ''}"></i><span class="tl">${text}</span>`;
 }
@@ -311,13 +312,13 @@ function dayHTML(t, day) {
   const n = input.stops.length;
   const o = originOf(t, day);
   let h = nowPanel(ctx);
-  h += `<div class="orow"><i class="band" style="${band(res.leave - 30, res.leave, sun)}"></i><span class="tm"><b>${C.hm(res.leave)}</b></span>`
+  h += `<div class="orow"><i class="band" style="${band(res.leave - 30, res.leave, sun)}"></i><span class="tm"><b>${C.hm(res.leave)}</b></span><i class="sp"></i>`
     + `<span class="nm"><span class="tl">${esc(locName(o, '出発地'))}を出る</span></span>`
     + `<span class="sun">日の出 ${C.hm(sun.rise)} 日の入り ${C.hm(sun.set)}${sun.est ? ' 目安' : ''}</span></div>`;
   for (let i = 0; i < n; i++) h += `<div class="blk" data-pid="${input.plans[i].id}">${blockInner(ctx, i)}</div>`;
   if (n) h += `<div class="rrow is-${res.ret.margin < 0 ? 'late' : res.ret.status}">${retRowInner(ctx)}</div>`;
   h += `<div class="tail">${tailInner(ctx)}</div>`;
-  return `<div class="flow k-scroll" data-day="${day.id}">${h}</div>`;
+  return `<div class="flow k-scroll${n ? '' : ' is-empty'}" data-day="${day.id}">${h}</div>`;
 }
 
 function chipHTML(t, d, i) {
@@ -326,7 +327,7 @@ function chipHTML(t, d, i) {
   const word = !input.stops.length ? ['空き', ''] : p.late ? ['不足', 'late'] : p.tight ? ['ぎりぎり', 'tight'] : ['無理なし', ''];
   const today = isToday(t, d);
   return `<button type="button" class="chip-day${i === S.day ? ' on' : ''}${today ? ' today' : ''}" data-act="day" data-i="${i}" aria-current="${i === S.day ? 'date' : 'false'}" aria-label="${i + 1}日目 ${T.dayLabel(d.date)} ${word[0]}${i === S.day ? '(もう一度押すと、この日の設定)' : ''}">`
-    + `<b>${today ? '今日' : T.dayLabel(d.date)}</b><small class="${word[1]}">${word[0]}</small></button>`;
+    + `<b>${today ? '今日' : T.dayLabel(d.date)}</b><small class="${word[1]}">${word[1] ? '<i class="dot"></i>' : ''}${word[0]}</small></button>`;
 }
 
 function renderDaybar(t) {
