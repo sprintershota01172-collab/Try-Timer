@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ひより</title>
+<meta name="claude:search" content="ひよりは、旅行の1日に無理がないかをひと目で確かめる旅計画アプリです。行きたい所を候補にため、順番を決めるだけで到着と出発の時刻を計算し、間に合わない所を赤く示して直し方を出します。左端の光の帯が、日の出から日の入りまでの明るさを表します。旅のしおり、旅程表、行程計画に近い道具です。">
+<meta name="description" content="順番を決めるだけで、1日に無理がないかが分かる旅計画アプリ">
+<meta name="theme-color" content="#F5F8F9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ひより">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="k-lock">
+<div class="k-app" id="app">
+  <header class="top">
+    <button type="button" class="trip-btn" data-act="trip" aria-label="旅の切り替えと設定"><span id="tripName">ひより</span><svg viewBox="0 0 20 20" class="i" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></button>
+    <div id="verdict" class="verdict-box" aria-live="polite"></div>
+  </header>
+
+  <main class="main">
+    <section id="v-plan" class="view plan" hidden>
+      <nav id="daybar" class="daybar" aria-label="日の切り替え"></nav>
+      <div id="days" class="k-pager days"><div class="k-track"></div></div>
+      <div id="drawer" class="drawer" aria-label="候補から入れる"></div>
+    </section>
+
+    <section id="v-cands" class="view cands" hidden>
+      <div id="candSeg" class="seg seg-top" role="group" aria-label="候補の絞り込み"></div>
+      <div id="candList" class="list k-scroll"></div>
+      <form id="candForm" class="addbar">
+        <textarea id="candInput" rows="1" maxlength="4000" placeholder="行きたい所の名前、またはURL" enterkeyhint="done" autocomplete="off" aria-label="行きたい所"></textarea>
+        <button type="submit" class="btn primary">追加</button>
+      </form>
+    </section>
+
+    <section id="v-hand" class="view hand" hidden>
+      <div id="handList" class="list k-scroll"></div>
+      <div class="addbar"><button type="button" class="btn wide" data-act="new-resv"><svg viewBox="0 0 20 20" class="i" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>予約・書類・連絡先を足す</button></div>
+    </section>
+
+    <section id="v-new" class="view newv k-scroll" hidden></section>
+  </main>
+
+  <nav id="tabs" class="tabs k-bottom" aria-label="画面">
+    <button type="button" data-tab="cands"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M12 21s-6-5.3-6-10a6 6 0 0112 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg><span>候補</span></button>
+    <button type="button" data-tab="plan"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M5 3v18"/><circle cx="5" cy="7" r="1.6"/><circle cx="5" cy="14" r="1.6"/><path d="M9 7h10M9 14h7"/></svg><span>日程</span></button>
+    <button type="button" data-tab="hand"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M4 7.5h16v3a2 2 0 000 4v3H4v-3a2 2 0 000-4z"/><path d="M14 7.5v10" stroke-dasharray="2 2"/></svg><span>手元</span></button>
+  </nav>
+</div>
+
+<div class="k-scrim scrim" id="scrim"></div>
+<section class="k-sheet sheet" id="sheet" role="dialog" aria-modal="true" aria-label="シート">
+  <div class="k-grab grab" data-k-drag><i></i></div>
+  <div class="k-sheet-body sheet-body" id="sheetBody"></div>
+</section>
+<div id="driver" class="driver" role="dialog" aria-modal="true" aria-label="大きな表示" hidden></div>
+
+<script src="kit.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
